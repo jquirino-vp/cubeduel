@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  BANNED
+  DELETED
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum MatchState {
+  LOBBY
+  MATCHED
+  CAMERA_CHECK
+  SCRAMBLE_ISSUED
+  SCRAMBLE_VERIFY
+  INSPECTION
+  SOLVING
+  STOPPED
+  SOLVE_VERIFY
+  RESULT
+  DISPUTE
+  ABANDONED
+}
+
+enum SolvePenalty {
+  NONE
+  PLUS_TWO
+  DNF
+}
+
+enum VerificationState {
+  PENDING
+  VERIFIED
+  REJECTED
+  DISPUTED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED_VALID
+  RESOLVED_INVALID
+  DISMISSED
+}
+
+model User {
+  id               String          @id @default(cuid())
+  email            String          @unique
+  passwordHash     String
+  username         String          @unique
+  role             UserRole        @default(USER)
+  elo                 Int             @default(1200)
+  gamesPlayed         Int             @default(0)
+  unrankedGamesPlayed Int             @default(0)
+  averageTimeMs       Int?
+  ratingDeviation     Float           @default(350)
+  ratingVolatility Float           @default(0.06)
+  cameraConsentAt  DateTime?
+  dualCamVerified  Boolean         @default(false)
+  status           UserStatus      @default(ACTIVE)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  matchesAsA       Match[]         @relation("PlayerA")
+  matchesAsB       Match[]         @relation("PlayerB")
+  solves           Solve[]
+  reportsFiled     Report[]        @relation("Reporter")
+  clips            EvidenceClip[]
+  eloHistory       EloHistory[]
+  adminAuditLogs   AdminAuditLog[]
+}
+
+model Match {
+  id              String         @id @default(cuid())
+  playerAId       String
+  playerBId       String
+  scramble        String
+  state           MatchState     @default(MATCHED)
+  startedAt       DateTime       @default(now())
+  endedAt         DateTime?
+  winnerId        String?
+  eloDeltaA       Int?
+  eloDeltaB       Int?
+  eloApplied      Boolean        @default(false)
+  ranked          Boolean        @default(true)
+  dualCamVerified Boolean        @default(false)
+  rematchOfId     String?
+  createdAt       DateTime       @default(now())
+
+  playerA         User           @relation("PlayerA", fields: [playerAId], references: [id])
+  playerB         User           @relation("PlayerB", fields: [playerBId], references: [id])
+  solves          Solve[]
+  reports         Report[]
+  clips           EvidenceClip[]
+  eloHistory      EloHistory[]
+
+  @@index([playerAId, createdAt])
+  @@index([playerBId, createdAt])
+  @@index([state])
+}
+
+model Solve {
+  id               String            @id @default(cuid())
+  matchId          String
+  userId           String
+  timeMs           Int?
+  penalty          SolvePenalty      @default(NONE)
+  verifiedState    VerificationState @default(PENDING)
+  riskScore        Float             @default(0)
+  verificationMeta Json              @default("{}")
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  match            Match             @relation(fields: [matchId], references: [id])
+  user             User              @relation(fields: [userId], references: [id])
+
+  @@unique([matchId, userId])
+  @@index([verifiedState])
+}
+
+model Report {
+  id           String       @id @default(cuid())
+  matchId      String
+  reporterId   String
+  reason       String
+  status       ReportStatus @default(OPEN)
+  resolution   String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime     @default(now())
+
+  match        Match        @relation(fields: [matchId], references: [id])
+  reporter     User         @relation("Reporter", fields: [reporterId], references: [id])
+
+  @@index([status, createdAt])
+}
+
+model EvidenceClip {
+  id         String    @id @default(cuid())
+  matchId    String
+  userId     String
+  storageKey String
+  mimeType   String    @default("video/webm")
+  sizeBytes  Int       @default(0)
+  expiresAt  DateTime
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  match      Match     @relation(fields: [matchId], references: [id])
+  user       User      @relation(fields: [userId], references: [id])
+
+  @@index([matchId])
+  @@index([expiresAt, deletedAt])
+}
+
+model EloHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  matchId   String?
+  eloBefore Int
+  eloAfter  Int
+  delta     Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  match     Match?   @relation(fields: [matchId], references: [id])
+
+  @@index([userId, createdAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String
+  targetType String
+  targetId   String
+  details    Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  admin      User     @relation(fields: [adminId], references: [id])
+
+  @@index([createdAt])
+}

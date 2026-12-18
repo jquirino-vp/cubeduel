@@ -1,0 +1,25 @@
+{
+  "name": "cubeduel",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,web -c blue,green \"npm --workspace=@cubeduel/server run dev\" \"npm --workspace=@cubeduel/web run dev\"",
+    "dev:server": "npm --workspace=@cubeduel/server run dev",
+    "dev:web": "npm --workspace=@cubeduel/web run dev",
+    "build": "npm --workspace=@cubeduel/shared run build && npm --workspace=@cubeduel/vision run build && npm --workspace=@cubeduel/server run build && npm --workspace=@cubeduel/web run build",
+    "test": "npm --workspace=@cubeduel/shared run test && npm --workspace=@cubeduel/vision run test && npm --workspace=@cubeduel/server run test && npm --workspace=@cubeduel/web run test",
+    "typecheck": "npm --workspace=@cubeduel/shared run typecheck && npm --workspace=@cubeduel/vision run typecheck && npm --workspace=@cubeduel/server run typecheck && npm --workspace=@cubeduel/web run typecheck",
+    "lint": "npm --workspace=@cubeduel/shared run lint && npm --workspace=@cubeduel/vision run lint && npm --workspace=@cubeduel/server run lint && npm --workspace=@cubeduel/web run lint",
+    "db:generate": "npm --workspace=@cubeduel/server run db:generate",
+    "db:migrate": "npm --workspace=@cubeduel/server run db:migrate",
+    "db:seed": "npm --workspace=@cubeduel/server run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}

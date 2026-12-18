@@ -1,0 +1,10 @@
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  node_ip: 127.0.0.1
+  use_external_ip: false
+keys:
+  devkey: devsecret_change_me_in_production_32chars
+logging:
+  level: info
